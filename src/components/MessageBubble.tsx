@@ -16,7 +16,6 @@ type Props = {
   steps?: { name: string; status: "loading" | "done" }[]
   done?: boolean
   onCopy?: (text: string) => void
-  // ── UPDATED: onRetry now accepts optional additional details ──
   onRetry?: (additionalDetails?: string) => void
 }
 
@@ -35,7 +34,7 @@ function TooltipButton({ icon: Icon, label, successLabel, onClick, className = "
   }
 
   return (
-    <div className="relative group flex items-center justify-center">
+    <div className="relative group/tooltip flex items-center justify-center">
       <button
         onClick={handleClick}
         className={`flex items-center justify-center transition cursor-pointer ${className}`}
@@ -45,7 +44,7 @@ function TooltipButton({ icon: Icon, label, successLabel, onClick, className = "
       
       <div className="
         absolute bottom-full mb-2 left-1/2 -translate-x-1/2
-        scale-95 opacity-0 group-hover:scale-100 group-hover:opacity-100 transition-all duration-200
+        scale-95 opacity-0 group-hover/tooltip:scale-100 group-hover/tooltip:opacity-100 transition-all duration-200
         bg-zinc-950 text-zinc-200 text-xs py-1.5 px-2.5 rounded-lg
         pointer-events-none whitespace-nowrap z-50 border border-zinc-800 shadow-xl
       ">
@@ -55,7 +54,6 @@ function TooltipButton({ icon: Icon, label, successLabel, onClick, className = "
   )
 }
 
-// ── Final renderer: ReactMarkdown with syntax highlighting ───────────────────
 const MarkdownContent = memo(({ content, isUser }: { content: string; isUser: boolean }) => (
   <ReactMarkdown
     remarkPlugins={[remarkGfm]}
@@ -140,8 +138,6 @@ export default function MessageBubble({ role, content, thinking, steps, done, on
   const isStreaming = !isFinished && role === "assistant"
 
   const [open, setOpen] = useState(!isFinished)
-  
-  // ── NEW: State for Retry Modal ──
   const [isRetryModalOpen, setIsRetryModalOpen] = useState(false)
   const [additionalDetails, setAdditionalDetails] = useState("")
 
@@ -154,7 +150,8 @@ export default function MessageBubble({ role, content, thinking, steps, done, on
   const showThinkingPanel = (thinking || (isFinished && steps && steps.length > 0)) && role === "assistant"
 
   return (
-    <div className={`mb-6 flex ${isUser ? "justify-end" : "justify-start"}`}>
+    // ── 1. Added `items-end gap-2` to align the button and bubble side-by-side ──
+    <div className={`mb-6 flex ${isUser ? "justify-end items-end gap-2" : "justify-start"} group`}>
       <style>{`
         ::selection {
           background: rgba(255, 255, 255, 0.15) !important;
@@ -167,6 +164,20 @@ export default function MessageBubble({ role, content, thinking, steps, done, on
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
       `}</style>
 
+      {/* ── 2. NEW: USER BUTTONS (Placed to the left of the bubble) ── */}
+      {isUser && (
+        <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex pb-2 shrink-0">
+          <TooltipButton
+            icon={Copy}
+            label="Copy message"
+            successLabel="Copied!"
+            onClick={() => onCopy ? onCopy(content) : navigator.clipboard.writeText(content)}
+            className="p-2 rounded-full text-zinc-500 hover:text-white hover:bg-zinc-800 transition bg-zinc-950/50"
+          />
+        </div>
+      )}
+
+      {/* ── 3. CHAT BUBBLE ── */}
       <div className={`rounded-2xl px-4 py-3 shadow-lg relative ${isUser ? "max-w-2xl bg-zinc-800/90 border border-zinc-600 text-zinc-100" : "w-full max-w-5xl bg-zinc-900 text-zinc-100"}`}>
         
         {showThinkingPanel && (
@@ -193,7 +204,7 @@ export default function MessageBubble({ role, content, thinking, steps, done, on
 
         <div className="prose prose-invert max-w-none leading-7 min-h-7">
           {isUser ? (
-            <p className="leading-6 text-white">{content}</p>
+            <div className="whitespace-pre-wrap leading-6 text-white">{content}</div>
           ) : isStreaming ? (
             <StreamingMarkdown content={content} />
           ) : (
@@ -201,6 +212,7 @@ export default function MessageBubble({ role, content, thinking, steps, done, on
           )}
         </div>
 
+        {/* ── ASSISTANT BUTTONS ── */}
         {!isUser && isFinished && (
           <div className="mt-4 flex items-center gap-2">
             <TooltipButton
@@ -210,7 +222,6 @@ export default function MessageBubble({ role, content, thinking, steps, done, on
               onClick={() => onCopy ? onCopy(content) : navigator.clipboard.writeText(content)}
               className="p-2 rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 transition"
             />
-            {/* ── UPDATED: Opens modal instead of firing immediately ── */}
             <TooltipButton
               icon={RotateCcw}
               label="Regenerate"
@@ -221,7 +232,7 @@ export default function MessageBubble({ role, content, thinking, steps, done, on
         )}
       </div>
 
-      {/* ── NEW: Retry Modal ── */}
+      {/* Retry Modal */}
       {isRetryModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 text-left">
           <div className="bg-zinc-950 border border-zinc-800 rounded-xl w-full max-w-lg shadow-2xl flex flex-col">

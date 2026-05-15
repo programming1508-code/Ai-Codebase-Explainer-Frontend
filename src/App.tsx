@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import toast, { Toaster } from "react-hot-toast"
 
 import { api } from "./api/client"
 
@@ -6,6 +7,7 @@ import Sidebar from "./components/Sidebar"
 import ChatWindow from "./components/ChatWindow"
 import MessageBubble from "./components/MessageBubble"
 import ChatInput from "./components/ChatInput"
+import TypewriterHero from "./components/TypewriterHero"
 
 type Source = { file: string }
 
@@ -31,6 +33,7 @@ export default function App() {
 
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const abortControllerRef = useRef<AbortController | null>(null)
   const isAutoScrollEnabled = useRef(true)
   
   const handleScroll = () => {
@@ -229,36 +232,55 @@ export default function App() {
 
   // ── NEW: Update to use activeRepo ──
   async function createConversation() {
-    if (!activeRepo) return alert("Please select or load a repository first.")
+    if (!activeRepo) {
+      toast.error("Please select or load a repository first.")
+      return
+    }
     
     // Count how many chats this repo already has to name it properly
     const repoChatsCount = conversations.filter(c => c.repo_path === activeRepo).length
     
-    const res = await api.post("/conversations", {
-      repo_path: activeRepo,
-      title: `Chat ${repoChatsCount + 1}`,
-    })
-    await loadConversations()
-    setActiveId(res.data.id)
+    try {
+      const res = await api.post("/conversations", {
+        repo_path: activeRepo,
+        title: `Chat ${repoChatsCount + 1}`,
+      })
+      await loadConversations()
+      setActiveId(res.data.id)
+      toast.success("New chat created")
+    } catch (err) {
+      toast.error("Failed to create chat")
+    }
   }
 
   async function renameConversation(id: string, title: string) {
-    await api.patch(`/conversations/${id}`, { title })
-    loadConversations()
+    try {
+      await api.patch(`/conversations/${id}`, { title })
+      await loadConversations()
+      toast.success("Chat renamed")
+    } catch (err) {
+      toast.error("Failed to rename chat")
+    }
   }
 
   async function deleteConversation(id: string) {
-    await api.delete(`/conversations/${id}`)
-    await loadConversations()
-    if (activeId === id) setActiveId(null)
+    try {
+      await api.delete(`/conversations/${id}`)
+      await loadConversations()
+      if (activeId === id) setActiveId(null)
+      toast.success("Chat deleted")
+    } catch (err) {
+      toast.error("Failed to delete chat")
+    }
   }
 
   async function loadRepo(repoPath: string, customName?: string) {
     
-    // 1. Send both the path and the custom_name to the backend
+    // Note: We don't try/catch here because LoadRepoModal catches the error 
+    // to display it inline. We just want to toast on success.
     const res = await api.post("/repo/load", { 
       repo_path: repoPath, 
-      custom_name: customName || null // explicitly pass null if empty
+      custom_name: customName || null 
     })
     
     await loadRepositories() 
@@ -266,6 +288,8 @@ export default function App() {
     
     setActiveRepo(res.data.repo_path) 
     setActiveId(res.data.conversation.id)
+    
+    toast.success("Workspace loaded successfully!")
   }
   
   // ── NEW: Switch Workspace Logic ──
@@ -281,6 +305,9 @@ export default function App() {
     if (!activeId) return
     isAutoScrollEnabled.current = true
     setLoading(true)
+
+    abortControllerRef.current = new AbortController()
+
     sseLineBuffer.current = ""
     tokenQueue.current = []
     if (rafPending.current) { cancelAnimationFrame(rafPending.current); rafPending.current = null }
@@ -291,11 +318,12 @@ export default function App() {
     setMessages(prev => [...prev, userMsg, assistantMsg])
 
     try {
-      const response = await fetch(`http://localhost:8000/conversations/${activeId}/query/stream`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: text }),
-      })
+    const response = await fetch(`http://localhost:8000/conversations/${activeId}/query/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: text }),
+      signal: abortControllerRef.current.signal, // <-- Add the signal here
+    })
       if (!response.body) { setLoading(false); return }
       
       const reader = response.body.getReader()
@@ -309,18 +337,54 @@ export default function App() {
         for (const line of lines) handleSSELine(line.trimEnd())
       }
       if (sseLineBuffer.current.trim()) { handleSSELine(sseLineBuffer.current.trimEnd()); sseLineBuffer.current = "" }
-    } catch (err) {
-      setMessages(prev => {
-        const copy = [...prev]
-        copy[copy.length - 1] = { ...copy[copy.length - 1], content: "⚠️ Network error — could not reach server.", thinking: false, done: true }
-        return copy
-      })
+    } catch (err: any) {
+      // If the error is just us aborting the request, don't show an error message
+      if (err.name === "AbortError") {
+        setMessages(prev => {
+          const copy = [...prev]
+          copy[copy.length - 1] = { ...copy[copy.length - 1], thinking: false, done: true }
+          return copy
+        })
+      } else {
+        setMessages(prev => {
+          const copy = [...prev]
+          copy[copy.length - 1] = { ...copy[copy.length - 1], content: "⚠️ Network error — could not reach server.", thinking: false, done: true }
+          return copy
+        })
+      }
+    } finally {
       setLoading(false)
+      abortControllerRef.current = null
+    }
+  }
+
+  function handleStop() {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
     }
   }
 
   return (
     <div className="flex h-screen bg-black text-white">
+
+      <Toaster 
+        position="bottom-right"
+        toastOptions={{
+          style: {
+            background: '#18181b', // bg-zinc-900
+            color: '#f4f4f5',      // text-zinc-100
+            border: '1px solid #27272a', // border-zinc-800
+            fontSize: '14px',
+          },
+          success: {
+            iconTheme: {
+              primary: '#fff',
+              secondary: '#18181b',
+            },
+          },
+        }} 
+      />
+
       <Sidebar
         conversations={conversations}
         activeId={activeId}
@@ -341,11 +405,7 @@ export default function App() {
           className="flex-1 overflow-y-auto scrollbar-dark flex flex-col"
         >
           {messages.length === 0 ? (
-            <div className="h-full flex items-center justify-center">
-              <h1 className="text-3xl text-zinc-700">
-                {activeId ? "Start chatting" : "Select or create a chat to begin"}
-              </h1>
-            </div>
+            <TypewriterHero isActive={!!activeId} />
           ) : (
             <div className="w-full max-w-5xl mx-auto px-15 py-8 pb-6">
               {messages.map((msg, index) => (
@@ -378,7 +438,11 @@ export default function App() {
         </div>
 
         {/* Disable input if there is no active chat selected */}
-        <ChatInput onSend={sendMessage} disabled={loading || !activeId} />
+        <ChatInput 
+          onSend={sendMessage} 
+          onStop={handleStop}
+          isGenerating={loading}
+          disabled={!activeId} />
       </ChatWindow>
     </div>
   )
