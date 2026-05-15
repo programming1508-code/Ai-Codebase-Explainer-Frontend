@@ -48,7 +48,7 @@ export default function ChatInput({
       "
     >
 
-      <div className="w-full max-w-5xl mx-auto px-8">
+      <div className="w-full max-w-4xl mx-auto px-8">
 
         <div
           className="
@@ -85,7 +85,7 @@ export default function ChatInput({
                 outline-none
                 text-[15px]
                 leading-6
-                min-h-[24px]
+                min-h-6
                 max-h-52
                 overflow-y-auto
                 py-1
