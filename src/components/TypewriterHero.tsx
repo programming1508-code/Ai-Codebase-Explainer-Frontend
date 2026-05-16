@@ -30,7 +30,7 @@ export default function TypewriterHero({ isActive }: Props) {
   const [typingSpeed, setTypingSpeed] = useState(50)
 
   useEffect(() => {
-    let timer: NodeJS.Timeout
+    let timer: ReturnType<typeof setTimeout>
 
     const handleType = () => {
       const i = loopNum % strings.length

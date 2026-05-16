@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import toast, { Toaster } from "react-hot-toast"
+import { Menu } from "lucide-react"
 
 import { api } from "./api/client"
 
@@ -23,8 +24,7 @@ type Message = {
 export default function App() {
   const [conversations, setConversations] = useState<any[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
-  
-  // ── NEW: Workspace State ──
+
   const [repositories, setRepositories] = useState<any[]>([])
   const [activeRepo, setActiveRepo] = useState<string | null>(null)
 
@@ -35,7 +35,9 @@ export default function App() {
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
   const isAutoScrollEnabled = useRef(true)
-  
+
+  const [isMobileOpen, setIsMobileOpen] = useState(false)
+
   const handleScroll = () => {
     if (!scrollRef.current) return
     const { scrollTop, scrollHeight, clientHeight } = scrollRef.current
@@ -46,7 +48,6 @@ export default function App() {
   const sseLineBuffer = useRef("")
   const isInitialLoad = useRef(false)
 
-  // ── RAF token queue ────────────────────────────────────────────────────────
   const tokenQueue = useRef<string[]>([])
   const rafPending = useRef<number | null>(null)
 
@@ -69,7 +70,6 @@ export default function App() {
     }
   }
 
-  // ── Init Data ──────────────────────────────────────────────────────────────
   useEffect(() => {
     loadRepositories()
     loadConversations()
@@ -77,10 +77,9 @@ export default function App() {
 
   useEffect(() => {
     if (activeId) loadMessages(activeId)
-    else setMessages([]) // Clear messages if no active chat
+    else setMessages([])
   }, [activeId])
 
-  // ── Scroll Logic ───────────────────────────────────────────────────────────
   useLayoutEffect(() => {
     if (messages.length === 0) return
 
@@ -98,13 +97,11 @@ export default function App() {
       if (isAutoScrollEnabled.current && scrollRef.current) {
         scrollRef.current.scrollTop = scrollRef.current.scrollHeight
       }
-    } 
-    else if (lastMessage.role === "user" || (lastMessage.role === "assistant" && lastMessage.done)) {
+    } else if (lastMessage.role === "user" || (lastMessage.role === "assistant" && lastMessage.done)) {
       scrollRef.current?.scrollTo({ top: scrollRef.current?.scrollHeight, behavior: "smooth" })
     }
   }, [messages])
 
-  // ── SSE Handler ────────────────────────────────────────────────────────────
   function handleSSELine(line: string) {
     if (!line.startsWith("data: ")) return
 
@@ -165,7 +162,7 @@ export default function App() {
       })
       return
     }
-    
+
     if (data.type === "done") {
       if (rafPending.current) {
         cancelAnimationFrame(rafPending.current)
@@ -198,9 +195,6 @@ export default function App() {
     }
   }
 
-  // ── Load Helpers ───────────────────────────────────────────────────────────
-  
-  // ── NEW: Fetch Repositories ──
   async function loadRepositories() {
     const res = await api.get("/repos")
     setRepositories(res.data)
@@ -212,11 +206,10 @@ export default function App() {
   async function loadConversations() {
     const res = await api.get("/conversations")
     setConversations(res.data)
-    
-    // Auto-select first chat of current repo if activeId is null
+
     if (res.data.length > 0 && !activeId) {
-      const firstChat = activeRepo 
-        ? res.data.find((c: any) => c.repo_path === activeRepo) 
+      const firstChat = activeRepo
+        ? res.data.find((c: any) => c.repo_path === activeRepo)
         : res.data[0]
       if (firstChat) setActiveId(firstChat.id)
     }
@@ -230,16 +223,14 @@ export default function App() {
     setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "auto" }), 0)
   }
 
-  // ── NEW: Update to use activeRepo ──
   async function createConversation() {
     if (!activeRepo) {
       toast.error("Please select or load a repository first.")
       return
     }
-    
-    // Count how many chats this repo already has to name it properly
+
     const repoChatsCount = conversations.filter(c => c.repo_path === activeRepo).length
-    
+
     try {
       const res = await api.post("/conversations", {
         repo_path: activeRepo,
@@ -275,32 +266,26 @@ export default function App() {
   }
 
   async function loadRepo(repoPath: string, customName?: string) {
-    
-    // Note: We don't try/catch here because LoadRepoModal catches the error 
-    // to display it inline. We just want to toast on success.
-    const res = await api.post("/repo/load", { 
-      repo_path: repoPath, 
-      custom_name: customName || null 
+    const res = await api.post("/repo/load", {
+      repo_path: repoPath,
+      custom_name: customName || null
     })
-    
-    await loadRepositories() 
-    await loadConversations() 
-    
-    setActiveRepo(res.data.repo_path) 
+
+    await loadRepositories()
+    await loadConversations()
+
+    setActiveRepo(res.data.repo_path)
     setActiveId(res.data.conversation.id)
-    
+
     toast.success("Workspace loaded successfully!")
   }
-  
-  // ── NEW: Switch Workspace Logic ──
+
   function handleSelectRepo(path: string) {
     setActiveRepo(path)
-    // Find the most recent chat for this repo, or set to null
     const repoChats = conversations.filter(c => c.repo_path === path)
     setActiveId(repoChats.length > 0 ? repoChats[0].id : null)
   }
 
-  // ── Send Message ───────────────────────────────────────────────────────────
   async function sendMessage(text: string) {
     if (!activeId) return
     isAutoScrollEnabled.current = true
@@ -318,14 +303,14 @@ export default function App() {
     setMessages(prev => [...prev, userMsg, assistantMsg])
 
     try {
-    const response = await fetch(`http://localhost:8000/conversations/${activeId}/query/stream`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query: text }),
-      signal: abortControllerRef.current.signal, // <-- Add the signal here
-    })
+      const response = await fetch(`http://localhost:8000/conversations/${activeId}/query/stream`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: text }),
+        signal: abortControllerRef.current.signal,
+      })
       if (!response.body) { setLoading(false); return }
-      
+
       const reader = response.body.getReader()
       const decoder = new TextDecoder()
       while (true) {
@@ -338,7 +323,6 @@ export default function App() {
       }
       if (sseLineBuffer.current.trim()) { handleSSELine(sseLineBuffer.current.trimEnd()); sseLineBuffer.current = "" }
     } catch (err: any) {
-      // If the error is just us aborting the request, don't show an error message
       if (err.name === "AbortError") {
         setMessages(prev => {
           const copy = [...prev]
@@ -365,85 +349,142 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen bg-black text-white">
+    /*
+      Root: full viewport, no overflow. On mobile the sidebar is a fixed overlay
+      so the main content always takes the full width — it never shrinks.
+    */
+    <div className="flex h-[100dvh] w-full bg-black text-white overflow-hidden">
 
-      <Toaster 
+      <Toaster
         position="bottom-right"
         toastOptions={{
-          style: {
-            background: '#18181b', // bg-zinc-900
-            color: '#f4f4f5',      // text-zinc-100
-            border: '1px solid #27272a', // border-zinc-800
-            fontSize: '14px',
-          },
-          success: {
-            iconTheme: {
-              primary: '#fff',
-              secondary: '#18181b',
-            },
-          },
-        }} 
+          style: { background: '#18181b', color: '#f4f4f5', border: '1px solid #27272a', fontSize: '14px' },
+          success: { iconTheme: { primary: '#fff', secondary: '#18181b' } },
+        }}
       />
 
+      {/* Mobile backdrop — sits above content but below sidebar */}
+      {isMobileOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
+          onClick={() => setIsMobileOpen(false)}
+        />
+      )}
+
+      {/*
+        Sidebar:
+        - Mobile: fixed overlay (z-50), slides in/out. Does NOT affect main layout width.
+        - Desktop: static flex item, 320px wide (or 72px collapsed).
+      */}
       <Sidebar
         conversations={conversations}
         activeId={activeId}
-        repositories={repositories}     // <--- Passed to Sidebar
-        activeRepo={activeRepo}         // <--- Passed to Sidebar
-        onSelectRepo={handleSelectRepo} // <--- Passed to Sidebar
-        onSelect={setActiveId}
+        repositories={repositories}
+        activeRepo={activeRepo}
+        onSelectRepo={handleSelectRepo}
+        onSelect={(id) => {
+          setActiveId(id)
+          setIsMobileOpen(false)
+        }}
         onDelete={deleteConversation}
         onRename={renameConversation}
-        onNewChat={createConversation}
+        onNewChat={() => {
+          createConversation()
+          setIsMobileOpen(false)
+        }}
         onLoadRepo={loadRepo}
+        isMobileOpen={isMobileOpen}
+        setIsMobileOpen={setIsMobileOpen}
       />
 
-      <ChatWindow>
-        <div 
-          ref={scrollRef}           
-          onScroll={handleScroll}   
-          className="flex-1 overflow-y-auto scrollbar-dark flex flex-col"
-        >
-          {messages.length === 0 ? (
-            <TypewriterHero isActive={!!activeId} />
-          ) : (
-            <div className="w-full max-w-5xl mx-auto px-15 py-8 pb-6">
-              {messages.map((msg, index) => (
-                <MessageBubble
-                  key={index}
-                  role={msg.role}
-                  content={msg.content}
-                  sources={msg.sources}
-                  thinking={msg.thinking}
-                  steps={msg.steps}
-                  done={msg.done}
-                  onCopy={(text) => navigator.clipboard.writeText(text)}
-                  onRetry={(additionalDetails) => {
-                    if (msg.role !== "assistant") return
-                    const previous = messages[index - 1]
-                    if (previous?.role === "user") {
-                      // Append the new details to the old prompt!
-                      const newPrompt = additionalDetails 
-                        ? `${previous.content}\n\nAdditional details: ${additionalDetails}`
-                        : previous.content
-                      
-                      sendMessage(newPrompt)
-                    }
-                  }}
-                />
-              ))}
-              <div ref={bottomRef} />
-            </div>
-          )}
+      {/*
+        Main content:
+        - Always full width on mobile (sidebar is an overlay, not in flow).
+        - On desktop: flex-1 fills the remaining space beside the sidebar.
+        - overflow-hidden prevents horizontal scroll; inner scroll is handled by scrollRef.
+      */}
+      <div className="flex-1 flex flex-col w-full min-w-0 h-full overflow-hidden">
+
+        {/* Mobile top bar */}
+        <div className="md:hidden flex items-center px-3 py-3 border-b border-zinc-800 bg-zinc-950/80 backdrop-blur-md z-10 shrink-0">
+          <button
+            onClick={() => setIsMobileOpen(true)}
+            className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition shrink-0"
+            aria-label="Open sidebar"
+          >
+            <Menu size={20} />
+          </button>
+          <span className="font-semibold text-zinc-200 text-sm truncate ml-2 flex-1 text-center pr-10">
+            {conversations.find(c => c.id === activeId)?.title || "Codebase Chat"}
+          </span>
         </div>
 
-        {/* Disable input if there is no active chat selected */}
-        <ChatInput 
-          onSend={sendMessage} 
-          onStop={handleStop}
-          isGenerating={loading}
-          disabled={!activeId} />
-      </ChatWindow>
+        {/* Chat area — flex column, takes remaining height */}
+        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <ChatWindow>
+            {/* Scroll area + gradient overlay wrapper */}
+            <div className="flex-1 relative min-h-0 flex flex-col overflow-hidden">
+              <div
+                ref={scrollRef}
+                onScroll={handleScroll}
+                className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-dark flex flex-col w-full"
+              >
+                {messages.length === 0 ? (
+                  <TypewriterHero isActive={!!activeId} />
+                ) : (
+                  <div className="w-full max-w-4xl mx-auto px-3 md:px-6 py-6 pb-4 min-w-0">
+                    {messages.map((msg, index) => (
+                      <MessageBubble
+                        key={index}
+                        role={msg.role}
+                        content={msg.content}
+                        sources={msg.sources}
+                        thinking={msg.thinking}
+                        steps={msg.steps}
+                        done={msg.done}
+                        onCopy={(text) => navigator.clipboard.writeText(text)}
+                        onRetry={(value) => {
+                          if (msg.role === "assistant") {
+                            const previous = messages[index - 1]
+                            if (previous?.role === "user") {
+                              const newPrompt = value
+                                ? `${previous.content}\n\nAdditional details: ${value}`
+                                : previous.content
+                              sendMessage(newPrompt)
+                            }
+                          } else if (msg.role === "user") {
+                            if (value) {
+                              sendMessage(value)
+                            }
+                          }
+                        }}
+                      />
+                    ))}
+                    <div ref={bottomRef} />
+                  </div>
+                )}
+              </div>
+
+              {/*
+                Gradient overlay — absolutely pinned to bottom of the scroll wrapper.
+                pointer-events-none so it never blocks clicks or taps.
+                Fades scrollable content into the solid black input area below.
+              */}
+              <div
+                className="absolute bottom-0 left-0 right-0 h-10 pointer-events-none"
+                style={{ background: "linear-gradient(to bottom, transparent, #000000)" }}
+              />
+            </div>
+
+            <ChatInput
+              onSend={sendMessage}
+              onStop={handleStop}
+              isGenerating={loading}
+              disabled={!activeId}
+            />
+          </ChatWindow>
+        </div>
+      </div>
     </div>
   )
 }
