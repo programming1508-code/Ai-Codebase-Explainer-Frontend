@@ -61,7 +61,7 @@ export default function ChatInput({ onSend, onStop, isGenerating, disabled }: Pr
         This is the key fix: bg-black here means chat bubbles can NEVER show through,
         regardless of screen size or scroll position.
       */}
-      <div className="w-full bg-black px-3 md:px-6 pb-3 md:pb-5">
+      <div className="w-full bg-black px-3 md:px-6 pb-3 md:pb-5 pt-3 md:pt-1">
         <div className="w-full max-w-3xl mx-auto">
           <div
             className="

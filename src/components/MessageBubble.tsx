@@ -67,11 +67,18 @@ const MarkdownContent = memo(({ content, isUser }: { content: string; isUser: bo
       ul: ({ children }) => <ul className="list-disc pl-5 mb-5 space-y-2 text-zinc-300">{children}</ul>,
       ol: ({ children }) => <ol className="list-decimal pl-5 mb-5 space-y-2 text-zinc-300">{children}</ol>,
       li: ({ children }) => <li className="leading-7">{children}</li>,
+      // Fixed Table Styles
+      // Find these lines and add whitespace-nowrap to the th and td!
       table: ({ children }) => (
-        <div className="overflow-x-auto my-4 rounded-lg border border-zinc-700">
-          <table className="w-full text-sm">{children}</table>
+        <div className="w-full overflow-x-auto my-6 rounded-lg border border-zinc-700 bg-zinc-900/50">
+          <table className="w-full text-sm text-left">{children}</table>
         </div>
       ),
+      thead: ({ children }) => <thead className="bg-zinc-800/80 border-b border-zinc-700">{children}</thead>,
+      tr: ({ children }) => <tr className="border-b border-zinc-800/50 last:border-0 hover:bg-zinc-800/30 transition-colors">{children}</tr>,
+      th: ({ children }) => <th className="px-4 py-3 font-semibold text-zinc-200 whitespace-nowrap md:whitespace-normal">{children}</th>,
+      td: ({ children }) => <td className="px-4 py-3 text-zinc-300 align-top whitespace-nowrap md:whitespace-normal">{children}</td>,
+      
       code(props) {
         const { children, className } = props
         const match = /language-(\w+)/.exec(className || "") || /lang-(\w+)/.exec(className || "")
@@ -174,12 +181,55 @@ export default function MessageBubble({ role, content, thinking, steps, done, on
         .streaming-markdown { color: #d4d4d8; line-height: 1.75; }
         .streaming-markdown p { margin-bottom: 1rem; }
         .streaming-markdown code { background: #18181b; padding: 0.125rem 0.375rem; border-radius: 0.25rem; color: #fca5a5; word-break: break-all; }
-        .streaming-markdown pre { background: #0a0a0a; border-radius: 0.75rem; padding: 1rem; margin: 1rem 0; overflow-x: auto; }
+        
+        /* =========================================
+          MOBILE FIRST (Default Styles for Scrolling)
+          ========================================= */
+
+        /* Code Blocks - Force scroll, prevent wrap */
+        .streaming-markdown pre { background: #0a0a0a; border-radius: 0.75rem; padding: 1rem; margin: 1rem 0; }
         .streaming-markdown pre code { word-break: normal; }
+        .prose pre, .prose pre code, .streaming-markdown pre, .streaming-markdown pre code {
+          white-space: pre !important;
+          overflow-x: auto !important;
+          -webkit-overflow-scrolling: touch !important;
+        }
+        
+        /* Tables - Force scroll, prevent wrap */
+        .streaming-markdown table { width: 100%; text-align: left; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.875rem; border: 1px solid #3f3f46; border-radius: 0.5rem; display: block; overflow-x: auto; background: rgba(24, 24, 27, 0.5); -webkit-overflow-scrolling: touch; }
+        .streaming-markdown thead { background: rgba(39, 39, 42, 0.8); border-bottom: 1px solid #3f3f46; }
+        .streaming-markdown th, .streaming-markdown td { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(63, 63, 70, 0.5); white-space: nowrap; }
+        .streaming-markdown th { font-weight: 600; color: #e4e4e7; }
+
+        @media (min-width: 768px) {
+          /* Allow text wrapping and native table layout */
+          .streaming-markdown table { display: table; }
+          .streaming-markdown th, .streaming-markdown td { white-space: normal; }
+
+          /* Force Syntax Highlighter to wrap code on desktop */
+          .custom-syntax-wrapper pre,
+          .custom-syntax-wrapper code {
+            white-space: pre-wrap !important;
+            word-break: break-word !important;
+            overflow-wrap: break-word !important;
+          }
+
+          /* Standard Markdown Code Blocks */
+          .prose pre, 
+          .prose pre code,
+          .streaming-markdown pre, 
+          .streaming-markdown pre code {
+            white-space: pre-wrap !important;
+            word-break: break-word !important;
+            overflow-wrap: break-word !important;
+            overflow-x: hidden !important;
+          }
+        }
+        
+        /* Cursor Animation */
         .streaming-cursor { display: inline-block; width: 2px; height: 1em; background: #d4d4d8; margin-left: 1px; vertical-align: middle; animation: blink 1s step-end infinite; }
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
       `}</style>
-
       {/* User action buttons — strictly on the left of the bubble */}
       {isUser && (
         <div className="flex items-center gap-1 pb-3 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity duration-200 shrink-0">

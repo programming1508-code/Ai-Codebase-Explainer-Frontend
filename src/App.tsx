@@ -471,7 +471,7 @@ export default function App() {
                 Fades scrollable content into the solid black input area below.
               */}
               <div
-                className="absolute bottom-0 left-0 right-0 h-10 pointer-events-none"
+                className="absolute bottom-0 left-0 right-0 h-8 pointer-events-none"
                 style={{ background: "linear-gradient(to bottom, transparent, #000000)" }}
               />
             </div>
