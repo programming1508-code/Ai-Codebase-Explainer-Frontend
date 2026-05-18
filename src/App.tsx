@@ -365,7 +365,7 @@ export default function App() {
       Root: full viewport, no overflow. On mobile the sidebar is a fixed overlay
       so the main content always takes the full width — it never shrinks.
     */
-    <div className="flex h-[100dvh] w-full bg-black text-white overflow-hidden">
+    <div className="flex h-dvh w-full bg-black text-white overflow-hidden">
 
       <Toaster
         position="bottom-right"

@@ -77,7 +77,7 @@ export default function Sidebar({
         className={`
           md:hidden
           fixed inset-y-0 left-0 z-50
-          w-[80vw] max-w-[300px]
+          w-[80vw] max-w-75
           flex flex-col h-full
           border-r border-zinc-800 bg-zinc-950
           transition-transform duration-300 ease-in-out
@@ -110,7 +110,7 @@ export default function Sidebar({
           hidden md:flex flex-col shrink-0 h-full
           border-r border-zinc-800 bg-zinc-950
           transition-all duration-300 ease-in-out
-          ${isCollapsed ? "w-[72px]" : "w-[280px]"}
+          ${isCollapsed ? "w-18" : "w-70"}
         `}
       >
         <SidebarContent

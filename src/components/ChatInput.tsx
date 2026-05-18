@@ -66,7 +66,7 @@ export default function ChatInput({ onSend, onStop, isGenerating, disabled }: Pr
           <div
             className="
               flex flex-col
-              rounded-[24px] md:rounded-[28px]
+              rounded-3xl md:rounded-[28px]
               bg-zinc-800/80
               border border-zinc-700/80
               shadow-xl
@@ -95,8 +95,8 @@ export default function ChatInput({ onSend, onStop, isGenerating, disabled }: Pr
                 text-[15px]
                 leading-relaxed
                 px-3 pt-3 pb-2
-                min-h-[44px]
-                max-h-[200px]
+                min-h-11
+                max-h-50
                 overflow-hidden
 
                 [&::-webkit-scrollbar]:w-1.5

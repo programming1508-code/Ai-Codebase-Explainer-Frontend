@@ -283,7 +283,7 @@ export default function MessageBubble({ role, content, thinking, steps, done, on
 
         <div className="prose prose-invert max-w-none leading-7 min-h-7 min-w-0 overflow-hidden">
           {isUser ? (
-            <div className="whitespace-pre-wrap leading-6 text-white break-words">{content}</div>
+            <div className="whitespace-pre-wrap leading-6 text-white wrap-break-word">{content}</div>
           ) : isStreaming ? (
             <StreamingMarkdown content={content} />
           ) : (
@@ -336,7 +336,7 @@ export default function MessageBubble({ role, content, thinking, steps, done, on
                   value={additionalDetails}
                   onChange={(e) => setAdditionalDetails(e.target.value)}
                   placeholder="e.g., Make it more concise, explain the regex better, etc."
-                  className="w-full bg-zinc-900 border border-zinc-800 text-sm text-zinc-200 rounded-lg px-3 py-2.5 outline-none focus:border-zinc-600 transition min-h-[100px] resize-y"
+                  className="w-full bg-zinc-900 border border-zinc-800 text-sm text-zinc-200 rounded-lg px-3 py-2.5 outline-none focus:border-zinc-600 transition min-h-25 resize-y"
                   autoFocus
                 />
               </div>
@@ -389,7 +389,7 @@ export default function MessageBubble({ role, content, thinking, steps, done, on
                   value={editContent}
                   onChange={(e) => setEditContent(e.target.value)}
                   placeholder="Type your prompt here..."
-                  className="w-full bg-zinc-900 border border-zinc-800 text-sm text-zinc-200 rounded-lg px-3 py-2.5 outline-none focus:border-zinc-600 transition min-h-[120px] resize-y"
+                  className="w-full bg-zinc-900 border border-zinc-800 text-sm text-zinc-200 rounded-lg px-3 py-2.5 outline-none focus:border-zinc-600 transition min-h-30 resize-y"
                   autoFocus
                 />
               </div>
