@@ -16,50 +16,31 @@ export default function ThinkingPanel({
   loading,
 }: Props) {
 
-  if (!loading && steps.length === 0 && !done) return null
+  // 1. If thinking is finished, remove the box entirely
+  if (done) return null
+
+  // 2. If it hasn't started and there are no steps, don't show anything yet
+  if (!loading && steps.length === 0) return null
 
   return (
     <div className="fixed bottom-24 left-0 right-0 flex justify-center px-4 z-20">
-
       <div className="w-full max-w-5xl">
-
         <div className="rounded-xl border border-zinc-700 bg-zinc-950">
-
+          
           {/* HEADER */}
           <button
             onClick={() => setOpen(!open)}
-            className="
-              w-full flex items-center justify-between
-              px-4 py-3
-              text-sm text-zinc-300
-              hover:bg-zinc-900
-              transition
-            "
+            className="w-full flex items-center justify-between px-4 py-3 text-sm text-zinc-300 hover:bg-zinc-900 transition"
           >
-
-            <span>
-              {done
-                ? "✅ Done"
-                : "🧠 Thinking..."}
-            </span>
-
-            {open ? (
-              <ChevronDown size={16} />
-            ) : (
-              <ChevronUp size={16} />
-            )}
-
+            <span>🧠 Thinking...</span>
+            {open ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
           </button>
 
           {/* BODY */}
           {open && (
             <div className="px-4 pb-4 space-y-2">
-
               {steps.map((step, i) => (
-                <div
-                  key={i}
-                  className="text-sm text-zinc-400 flex gap-2"
-                >
+                <div key={i} className="text-sm text-zinc-400 flex gap-2">
                   <span className="text-green-400">✓</span>
                   <span className="capitalize">
                     {step.replace(/_/g, " ")}
@@ -67,18 +48,11 @@ export default function ThinkingPanel({
                 </div>
               ))}
 
-              {loading && !done && (
+              {loading && (
                 <div className="text-sm text-zinc-500">
                   ⏳ Working...
                 </div>
               )}
-
-              {done && (
-                <div className="text-sm text-green-400">
-                  Response generated successfully
-                </div>
-              )}
-
             </div>
           )}
 

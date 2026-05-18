@@ -169,8 +169,8 @@ export default function MessageBubble({ role, content, thinking, steps, done, on
     }
   }, [isEditModalOpen, content])
 
-  const showThinkingPanel = (thinking || (isFinished && steps && steps.length > 0)) && role === "assistant"
-
+  const showThinkingPanel = !isFinished && (thinking || (steps && steps.length > 0)) && role === "assistant"
+  
   return (
     <div className={`mb-6 flex min-w-0 ${isUser ? "justify-end items-end gap-2" : "justify-start"} group`}>
       <style>{`

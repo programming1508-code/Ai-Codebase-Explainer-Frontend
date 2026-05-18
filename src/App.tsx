@@ -55,16 +55,26 @@ export default function App() {
     rafPending.current = null
     if (tokenQueue.current.length === 0) return
 
-    const tokens = tokenQueue.current.splice(0)
+    // Throttle the output: grab 1-2 tokens per frame for smooth typing.
+    // If the network delivers a massive burst and the queue gets huge, 
+    // we dynamically increase the chunk size so the UI doesn't lag behind.
+    let chunkSize = 1
+    if (tokenQueue.current.length > 30) chunkSize = 5
+    else if (tokenQueue.current.length > 10) chunkSize = 2
+
+    const tokens = tokenQueue.current.splice(0, chunkSize)
+    
     setMessages(prev => {
       const copy = [...prev]
       const last = copy[copy.length - 1]
       if (last?.role !== "assistant") return copy
+      
       const base = last.content.endsWith("▍") ? last.content.slice(0, -1) : last.content
       copy[copy.length - 1] = { ...last, content: base + tokens.join("") + "▍" }
       return copy
     })
 
+    // If there is still stuff in the queue, schedule the next frame
     if (tokenQueue.current.length > 0) {
       rafPending.current = requestAnimationFrame(drainTokenQueue)
     }
@@ -136,7 +146,9 @@ export default function App() {
     }
 
     if (data.type === "token") {
-      tokenQueue.current.push(data.content)
+      // before adding them to the queue!
+      tokenQueue.current.push(...data.content.split(''))
+      
       if (!rafPending.current) rafPending.current = requestAnimationFrame(drainTokenQueue)
       return
     }
