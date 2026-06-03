@@ -6,9 +6,10 @@ type Props = {
   onStop?: () => void
   isGenerating?: boolean
   disabled?: boolean
+  modelSelector?: React.ReactNode   // slot for <ModelSelector />
 }
 
-export default function ChatInput({ onSend, onStop, isGenerating, disabled }: Props) {
+export default function ChatInput({ onSend, onStop, isGenerating, disabled, modelSelector }: Props) {
   const [text, setText] = useState("")
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -53,7 +54,7 @@ export default function ChatInput({ onSend, onStop, isGenerating, disabled }: Pr
       No bg-transparent anywhere here — solid black base prevents bleed-through.
     */
     <div
-      className="sticky bottom-0 z-20 w-full overflow-hidden shrink-0"
+      className="sticky bottom-0 z-20 w-full shrink-0"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       {/*
@@ -107,7 +108,9 @@ export default function ChatInput({ onSend, onStop, isGenerating, disabled }: Pr
               "
             />
 
-            <div className="flex justify-end pr-1 pb-1 pt-1">
+            <div className="flex items-center justify-between pr-1 pb-1 pt-1 pl-2">
+              {/* Model selector slot */}
+              <div>{modelSelector}</div>
               {isGenerating ? (
                 <button
                   onClick={onStop}

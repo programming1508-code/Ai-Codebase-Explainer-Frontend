@@ -9,6 +9,7 @@ import ChatWindow from "./components/ChatWindow"
 import MessageBubble from "./components/MessageBubble"
 import ChatInput from "./components/ChatInput"
 import TypewriterHero from "./components/TypewriterHero"
+import ModelSelector, { type Model } from "./components/ModelSelector"
 
 type Source = { file: string }
 
@@ -30,11 +31,14 @@ export default function App() {
 
   const [messages, setMessages] = useState<Message[]>([])
   const [loading, setLoading] = useState(false)
+  const [models, setModels] = useState<Model[]>([])
+  const [selectedModel, setSelectedModel] = useState<string | null>(null)
 
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
   const isAutoScrollEnabled = useRef(true)
+  const hasTitleRef = useRef(false)
 
   const [isMobileOpen, setIsMobileOpen] = useState(false)
 
@@ -83,6 +87,7 @@ export default function App() {
   useEffect(() => {
     loadRepositories()
     loadConversations()
+    loadModels()
   }, [])
 
   useEffect(() => {
@@ -215,6 +220,19 @@ export default function App() {
     }
   }
 
+ async function loadModels() {
+  try {
+    const res = await api.get("/models")
+    console.log("models loaded:", res.data)
+    setModels(res.data)
+    const first = res.data.find((m: Model) => m.available)
+    if (first) setSelectedModel(first.id)
+  } catch (e) {
+    console.error("Failed to load models:", e)   // was empty catch — add this
+    toast.error("Could not load models from server")
+  }
+}
+
   async function loadConversations() {
     const res = await api.get("/conversations")
     setConversations(res.data)
@@ -250,6 +268,7 @@ export default function App() {
       })
       await loadConversations()
       setActiveId(res.data.id)
+      hasTitleRef.current = false 
       toast.success("New chat created")
     } catch (err) {
       toast.error("Failed to create chat")
@@ -312,13 +331,27 @@ export default function App() {
     const userMsg: Message = { role: "user", content: text }
     const assistantMsg: Message = { role: "assistant", content: "", thinking: true, steps: [], done: false }
 
+    if (messages.length === 0 && !hasTitleRef.current) {
+      hasTitleRef.current = true
+      fetch(`http://localhost:8000/conversations/${activeId}/generate-title`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: text, model_id: selectedModel }),
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.title) renameConversation(activeId!, data.title)
+        })
+        .catch(() => {})
+    }
+
     setMessages(prev => [...prev, userMsg, assistantMsg])
 
     try {
       const response = await fetch(`http://localhost:8000/conversations/${activeId}/query/stream`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: text }),
+        body: JSON.stringify({ query: text, model_id: selectedModel }),
         signal: abortControllerRef.current.signal,
       })
       if (!response.body) { setLoading(false); return }
@@ -396,6 +429,7 @@ export default function App() {
         onSelectRepo={handleSelectRepo}
         onSelect={(id) => {
           setActiveId(id)
+          hasTitleRef.current = false
           setIsMobileOpen(false)
         }}
         onDelete={deleteConversation}
@@ -493,6 +527,16 @@ export default function App() {
               onStop={handleStop}
               isGenerating={loading}
               disabled={!activeId}
+              modelSelector={
+                models.length > 0 ? (
+                  <ModelSelector
+                    models={models}
+                    selectedId={selectedModel}
+                    onChange={setSelectedModel}
+                    disabled={loading}
+                  />
+                ) : null
+              }
             />
           </ChatWindow>
         </div>
